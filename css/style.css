@@ -367,3 +367,103 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
   .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
 }
+/* ===== Mobile Responsive Fix (Phones & Small Tablets) ===== */
+@media (max-width: 768px) {
+  /* Stack sidebar and main content cleanly */
+  body,
+  .app,
+  .app-shell,
+  .layout {
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-x: hidden !important;
+  }
+
+  /* Compact top navigation bar instead of tall sidebar */
+  .sidebar,
+  aside,
+  nav.sidebar {
+    width: 100% !important;
+    min-width: 100% !important;
+    height: auto !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 100 !important;
+    padding: 10px 12px !important;
+    border-right: none !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  }
+
+  /* Horizontal swipeable nav buttons on phone */
+  .sidebar nav,
+  .nav-menu,
+  .sidebar-nav,
+  aside nav {
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    gap: 8px !important;
+    padding: 6px 0 2px !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .sidebar nav::-webkit-scrollbar,
+  .nav-menu::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sidebar nav a,
+  .sidebar nav button,
+  .nav-item {
+    flex: 0 0 auto !important;
+    padding: 8px 12px !important;
+    font-size: 13px !important;
+    margin: 0 !important;
+  }
+
+  /* Main content full width with comfortable padding */
+  main,
+  .main-content,
+  .content,
+  #app-content {
+    width: 100% !important;
+    padding: 14px 12px 24px !important;
+    margin: 0 !important;
+  }
+
+  /* Stack 2-column grids (like Add Question) into 1 column */
+  .grid,
+  .two-col,
+  .form-grid,
+  .cards-grid,
+  .stats-grid,
+  .row {
+    grid-template-columns: 1fr !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  /* Prevent iOS/Android auto-zoom on inputs & make buttons tap-friendly */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  button,
+  .btn {
+    min-height: 42px;
+  }
+
+  /* Keep images & screenshots inside screen width */
+  img {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+}
