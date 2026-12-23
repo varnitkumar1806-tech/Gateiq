@@ -117,3 +117,35 @@ document.getElementById("askBtn").addEventListener("click", async () => {
   const reply = await askGateIQ(question);
   answerBox.textContent = reply;
 });
+// Mobile: Tap GateIQ logo to open/close navigation menu
+document.addEventListener("DOMContentLoaded", () => {
+  const sidebar = document.querySelector(".sidebar, aside");
+  if (!sidebar) return;
+
+  // Target the logo/brand container at the top of the sidebar
+  const logoArea = sidebar.querySelector(".brand, .logo, .sidebar-header, img");
+  if (logoArea) {
+    logoArea.addEventListener("click", (e) => {
+      if (window.innerWidth <= 768) {
+        e.stopPropagation();
+        sidebar.classList.toggle("mobile-open");
+      }
+    });
+  }
+
+  // Auto-close menu when user taps any nav item on mobile
+  sidebar.addEventListener("click", (e) => {
+    if (window.innerWidth <= 768 && e.target.closest("a, button, .nav-item")) {
+      if (!e.target.closest(".brand, .logo, .sidebar-header")) {
+        sidebar.classList.remove("mobile-open");
+      }
+    }
+  });
+
+  // Auto-close menu when user taps outside the sidebar
+  document.addEventListener("click", (e) => {
+    if (window.innerWidth <= 768 && !sidebar.contains(e.target)) {
+      sidebar.classList.remove("mobile-open");
+    }
+  });
+});
