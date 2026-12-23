@@ -1,0 +1,24 @@
+{
+  "name": "gateiq",
+  "version": "1.0.0",
+  "description": "A **MARKS-app-inspired**, modular web application for GATE preparation featuring: - **Multi-Branch & Subject Hierarchy** (pre-loaded with CS & IT, easily expandable to ME, EE, ECE, CE, DA, etc.) - **Smart Note Merging (AI-assisted + Built-in fallback)**: Compare existing notes with newly added content to detect and append *only missing points/topics*. - **Screenshot-to-Question OCR & Duplicate Detection**: Upload a question screenshot, extract text & options via **Gemini API** (plug-in key in Settings), check for duplicates against the existing bank, and submit for approval. - **Admin Approval Queue**: Any logged-in user/friend can submit notes or questions. Submissions stay in `pending` state until the **Admin** reviews and approves or rejects them. - **Practice vs. PYQ Separation**: Every subject separates **Practice Questions** from **Previous Year Questions (PYQs)**, with year tags. - **Bidirectional GATE Timer Test Engine**:   - Supports **MCQ** (single choice), **MSQ** (multiple choice), and **NAT** (numerical value).   - *Baseline formula*: Editable `totalExamMinutes / totalExamQuestions` (default `180 / 65 ≈ 2.77 min/question`).   - **By Question Count**: Pick number of questions → auto-calculates test duration.   - **By Time Limit**: Pick minutes → auto-calculates number of questions.   - Supports **Topic-wise**, **Subject-wise**, and **Full Mock** tests. - **Video Solution Ready**: Every question schema includes `videoUrl` so you can attach YouTube/Drive video solutions later. - **Performance Analytics**: Tracks test history, accuracy, average time per question, and weak subjects.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/varnitkumar1806-tech/Gateiq.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/varnitkumar1806-tech/Gateiq/issues"
+  },
+  "homepage": "https://github.com/varnitkumar1806-tech/Gateiq#readme",
+  "dependencies": {
+    "@google/genai": "^3.12.0"
+  }
+}

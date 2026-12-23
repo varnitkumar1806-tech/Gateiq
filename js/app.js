@@ -88,3 +88,32 @@ window.App = {
 };
 
 document.addEventListener("DOMContentLoaded", () => App.init());
+
+async function askGateIQ(userPrompt) {
+  try {
+    const res = await fetch("/.netlify/functions/ask-gemini", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: userPrompt }),
+    });
+
+    const data = await res.json();
+    return data.reply;
+  } catch (error) {
+    console.error("Error talking to Gemini:", error);
+    return "Sorry, something went wrong.";
+  }
+}
+document.getElementById("askBtn").addEventListener("click", async () => {
+  const question = document.getElementById("questionInput").value;
+  const answerBox = document.getElementById("answerBox");
+
+  if (!question.trim()) {
+    answerBox.textContent = "Please type a question first.";
+    return;
+  }
+
+  answerBox.textContent = "Thinking...";
+  const reply = await askGateIQ(question);
+  answerBox.textContent = reply;
+});
