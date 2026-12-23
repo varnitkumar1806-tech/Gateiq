@@ -8,7 +8,7 @@ window.Store = {
   user: null,
   settings: null,
 
-  init() {
+init() {
     const saved = localStorage.getItem(STORAGE_KEY);
     this.db = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(window.SEED_DATA));
 
@@ -27,6 +27,30 @@ window.Store = {
         };
 
     document.documentElement.setAttribute("data-theme", this.settings.theme || "dark");
+
+    // Connect to Firebase Firestore if enabled in js/config.js
+    if (window.APP_CONFIG.USE_FIREBASE && window.firebase) {
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(window.APP_CONFIG.firebaseConfig);
+        }
+        this._fs = firebase.firestore();
+        this._fsDoc = this._fs.collection("gatemarks_app").doc("main");
+
+        this._fsDoc.get().then((snap) => {
+          if (snap.exists) {
+            this.db = snap.data();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(this.db));
+            if (window.App && App.render) App.render();
+          } else {
+            this._fsDoc.set(this.db);
+          }
+        }).catch((err) => console.error("Firestore load error:", err));
+      } catch (err) {
+        console.error("Firebase init error:", err);
+      }
+    }
+
     this.save();
   },
 
@@ -34,6 +58,11 @@ window.Store = {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(this.db));
     localStorage.setItem(USER_KEY, JSON.stringify(this.user));
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
+
+    // Also save shared data to Firestore (API key stays in localStorage only)
+    if (this._fsDoc) {
+      this._fsDoc.set(this.db).catch((err) => console.error("Firestore save error:", err));
+    }
   },
 
   resetDemoData() {
