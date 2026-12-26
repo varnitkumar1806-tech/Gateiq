@@ -1,4 +1,9 @@
 Views.practice = function () {
+  // If a specific question is selected, show the full-page quiz view
+  if (App.state.activePracticeQId) {
+    return Views.renderPracticeQuiz();
+  }
+
   const subjects = Store.getSubjects(App.state.branchId);
   const selectedSubId = App.state.subjectId || (subjects[0] && subjects[0].id);
   const category = App.state.practiceCategory || "all";
@@ -8,7 +13,7 @@ Views.practice = function () {
     <div class="topbar">
       <div>
         <h2>Question Bank (Practice & PYQs)</h2>
-        <p>Every subject separates Practice questions from Previous Year Questions (PYQs).</p>
+        <p>Click any question to open it in interactive quiz mode with instant checking & AI doubt solving.</p>
       </div>
       <select onchange="App.state.subjectId=this.value; App.render()" style="width:auto">
         ${subjects.map(s => `<option value="${s.id}" ${s.id === selectedSubId ? "selected" : ""}>${Utils.escapeHtml(s.name)}</option>`).join("")}
@@ -22,7 +27,7 @@ Views.practice = function () {
     </div>
 
     ${qs.map((q, i) => `
-      <div class="card mb-2">
+      <div class="card mb-2" style="cursor:pointer" onclick="Views.openPracticeQuestion('${q.id}')">
         <div class="between mb-1">
           <div class="flex">
             <span class="badge ${q.category === 'pyq' ? 'badge-warning' : 'badge-success'}">
@@ -33,27 +38,224 @@ Views.practice = function () {
           </div>
           <span class="badge">#${i + 1}</span>
         </div>
-        <p style="font-size:15px; margin:10px 0">${Utils.escapeHtml(q.text)}</p>
-        ${q.options && q.options.length ? `
-          <ul style="margin:8px 0 12px 20px; color:var(--text-muted)">
-            ${q.options.map((o, idx) => `<li>${String.fromCharCode(65 + idx)}. ${Utils.escapeHtml(o)}</li>`).join("")}
-          </ul>
-        ` : ""}
+         <p style="font-size:15px; margin:10px 0">${Utils.escapeHtml(q.text)}</p>
         <div class="flex mt-1">
-          <button class="btn btn-outline btn-sm" onclick="const el=document.getElementById('sol_${q.id}'); el.style.display=el.style.display==='none'?'block':'none';" style="cursor:pointer">Show Answer</button>
-          <button class="btn btn-outline btn-sm" onclick="Views.openVideoModal('${Utils.escapeHtml(q.videoUrl || "")}')">
-            ${q.videoUrl ? "▶ Watch Video Solution" : "🎥 Video Solution (Coming Soon)"}
+          <button class="btn btn-primary btn-sm" onclick="event.stopPropagation(); Views.openPracticeQuestion('${q.id}')">Solve Question →</button>
+          <button class="btn btn-outline btn-sm" onclick="event.stopPropagation(); Views.openVideoModal('${Utils.escapeHtml(q.videoUrl || "")}')">
+            ${q.videoUrl ? "▶ Watch Video" : "🎥 Video (Coming Soon)"}
           </button>
         </div>
-        <div id="sol_${q.id}" class="alert alert-success mt-1" style="display:none">
-          <strong>Answer:</strong> ${Array.isArray(q.correctAnswer)
-            ? q.correctAnswer.map(idx => String.fromCharCode(65 + idx)).join(", ")
-            : (q.type === "MCQ" ? String.fromCharCode(65 + Number(q.correctAnswer)) : Utils.escapeHtml(String(q.correctAnswer)))}
-          <br>${Utils.escapeHtml(q.explanation || "")}
-        </div>
-      </div>
+       </div>
     `).join("") || `<div class="card">No questions in this filter yet. Add some from "Add Question".</div>`}
   `;
+};
+
+Views.openPracticeQuestion = function (qId) {
+  App.state.activePracticeQId = qId;
+  App.state.practiceAnswer = "";
+  App.state.practiceSubmitted = false;
+  App.state.practiceAiOpen = false;
+  App.state.practiceAiReply = "";
+  App.render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
+Views.closePracticeQuestion = function () {
+  App.state.activePracticeQId = null;
+  App.state.practiceAnswer = "";
+  App.state.practiceSubmitted = false;
+  App.state.practiceAiOpen = false;
+  App.state.practiceAiReply = "";
+  App.render();
+};
+
+Views.selectPracticeOption = function (type, idx) {
+  if (App.state.practiceSubmitted) return;
+  if (type === "MCQ") {
+    App.state.practiceAnswer = idx;
+  } else if (type === "MSQ") {
+    const arr = Array.isArray(App.state.practiceAnswer) ? [...App.state.practiceAnswer] : [];
+    const pos = arr.indexOf(idx);
+    if (pos === -1) arr.push(idx);
+    else arr.splice(pos, 1);
+    arr.sort((a, b) => a - b);
+    App.state.practiceAnswer = arr;
+  }
+  App.render();
+};
+
+Views.submitPracticeAnswer = function () {
+  const ans = App.state.practiceAnswer;
+  if (ans === "" || ans === undefined || ans === null || (Array.isArray(ans) && !ans.length)) {
+    return Utils.toast("Please enter or select an answer first.");
+  }
+  App.state.practiceSubmitted = true;
+  App.render();
+};
+
+Views.renderPracticeQuiz = function () {
+  const subjects = Store.getSubjects(App.state.branchId);
+  const selectedSubId = App.state.subjectId || (subjects[0] && subjects[0].id);
+  const category = App.state.practiceCategory || "all";
+  const qs = Store.getQuestions({ branchId: App.state.branchId, subjectId: selectedSubId, category });
+  const currentIndex = qs.findIndex(item => item.id === App.state.activePracticeQId);
+  const q = currentIndex >= 0 ? qs[currentIndex] : qs[0];
+
+  if (!q) {
+    return `<div class="card"><p>Question not found.</p><button class="btn btn-outline mt-1" onclick="Views.closePracticeQuestion()">← Back to Questions</button></div>`;
+  }
+
+  const nextQ = currentIndex >= 0 && currentIndex < qs.length - 1 ? qs[currentIndex + 1] : null;
+  const submitted = App.state.practiceSubmitted;
+  const userAns = App.state.practiceAnswer;
+
+  let isCorrect = false;
+  if (submitted) {
+    if (q.type === "MCQ") {
+      isCorrect = Number(userAns) === Number(q.correctAnswer);
+    } else if (q.type === "MSQ") {
+      const correctArr = Array.isArray(q.correctAnswer) ? [...q.correctAnswer].sort((a, b) => a - b) : [];
+      const userArr = Array.isArray(userAns) ? [...userAns].sort((a, b) => a - b) : [];
+      isCorrect = JSON.stringify(userArr) === JSON.stringify(correctArr);
+    } else if (q.type === "NAT") {
+      isCorrect = String(userAns).trim() === String(q.correctAnswer).trim();
+    }
+  }
+
+  const formattedCorrect = Array.isArray(q.correctAnswer)
+    ? q.correctAnswer.map(idx => String.fromCharCode(65 + Number(idx))).join(", ")
+    : (q.type === "MCQ" ? String.fromCharCode(65 + Number(q.correctAnswer)) : Utils.escapeHtml(String(q.correctAnswer)));
+
+  return `
+    <div class="topbar">
+      <div class="flex" style="gap:10px; align-items:center">
+        <button class="btn btn-outline btn-sm" onclick="Views.closePracticeQuestion()">← Back</button>
+        <div>
+          <h2 style="margin:0">Question ${currentIndex + 1} of ${qs.length}</h2>
+          <p style="margin:2px 0 0">${Utils.escapeHtml(q.topic)} • ${q.type}</p>
+        </div>
+      </div>
+      <span class="badge ${q.category === 'pyq' ? 'badge-warning' : 'badge-success'}">
+        ${q.category === 'pyq' ? `PYQ ${q.year || ""}` : "PRACTICE"}
+      </span>
+    </div>
+
+    <div class="card" style="max-width:860px; margin:0 auto">
+      <p style="font-size:17px; line-height:1.65; margin:6px 0 18px; white-space:pre-wrap">${Utils.escapeHtml(q.text)}</p>
+
+      ${q.type === "NAT" ? `
+        <div class="form-group" style="max-width:300px">
+          <label class="form-label">Enter Numerical Answer</label>
+          <input
+            type="text"
+            id="natPracticeInput"
+            value="${Utils.escapeHtml(String(userAns || ""))}"
+            placeholder="Type your numerical answer..."
+            ${submitted ? "disabled" : ""}
+            oninput="App.state.practiceAnswer = this.value"
+          />
+        </div>
+      ` : (q.options || []).map((opt, idx) => {
+        const isSelected = q.type === "MSQ"
+          ? (Array.isArray(userAns) && userAns.includes(idx))
+          : Number(userAns) === idx;
+        return `
+          <div
+            class="option-item ${isSelected ? "selected" : ""}"
+            style="cursor:${submitted ? "default" : "pointer"}"
+            onclick="Views.selectPracticeOption('${q.type}', ${idx})"
+          >
+            <strong>${String.fromCharCode(65 + idx)}.</strong>
+            <span>${Utils.escapeHtml(opt)}</span>
+          </div>
+        `;
+      }).join("")}
+
+      <div class="between mt-2" style="flex-wrap:wrap; gap:10px">
+        <div class="flex" style="gap:8px">
+          ${!submitted
+            ? `<button class="btn btn-primary" onclick="Views.submitPracticeAnswer()">Submit Answer</button>`
+            : `<button class="btn btn-outline" onclick="App.state.practiceAiOpen = !App.state.practiceAiOpen; App.render()">✨ Ask AI Doubt</button>`
+          }
+        </div>
+        ${nextQ
+          ? `<button class="btn btn-primary" onclick="Views.openPracticeQuestion('${nextQ.id}')">Next Question →</button>`
+          : `<button class="btn btn-outline" onclick="Views.closePracticeQuestion()">Finish & Back to List</button>`
+        }
+      </div>
+
+      ${submitted ? `
+        <div class="alert ${isCorrect ? "alert-success" : "alert-danger"} mt-2">
+          <strong>${isCorrect ? "Correct Answer!" : "Incorrect Answer."}</strong><br>
+          <strong>Official Answer:</strong> ${formattedCorrect}
+          ${q.explanation ? `
+            <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.18); white-space:pre-wrap; line-height:1.65">${Utils.escapeHtml(q.explanation)}</div>
+          ` : ""}
+        </div>
+
+        ${App.state.practiceAiOpen ? `
+          <div class="card mt-2" style="border:1px solid var(--primary, #6366f1)">
+            <div class="card-title" style="margin-bottom:6px">✨ Ask GateIQ AI</div>
+            <p class="card-sub" style="margin-bottom:10px">Type your doubt about this question or solution and get an instant explanation.</p>
+            <textarea id="aiDoubtInput" style="min-height:70px" placeholder="e.g. Why is step 2 dividing by 16 instead of 8?"></textarea>
+            <div class="flex mt-1" style="gap:8px">
+              <button class="btn btn-primary btn-sm" id="sendDoubtBtn" onclick="Views.askPracticeDoubt('${q.id}')">Ask AI</button>
+              <button class="btn btn-outline btn-sm" onclick="App.state.practiceAiOpen=false; App.render()">Close</button>
+            </div>
+            <div id="aiDoubtReply" class="mt-2" style="white-space:pre-wrap; line-height:1.65; ${App.state.practiceAiReply ? "" : "display:none"}">${Utils.escapeHtml(App.state.practiceAiReply || "")}</div>
+          </div>
+        ` : ""}
+      ` : ""}
+    </div>
+  `;
+};
+
+Views.askPracticeDoubt = async function (qId) {
+  const input = document.getElementById("aiDoubtInput");
+  const replyBox = document.getElementById("aiDoubtReply");
+  const btn = document.getElementById("sendDoubtBtn");
+  const doubt = input ? input.value.trim() : "";
+  if (!doubt) return Utils.toast("Please type your doubt first.");
+
+  const q = Store.db.questions.find(item => item.id === qId);
+  if (!q) return;
+
+  const formattedAns = Array.isArray(q.correctAnswer)
+    ? q.correctAnswer.map(idx => String.fromCharCode(65 + Number(idx))).join(", ")
+    : (q.type === "MCQ" ? String.fromCharCode(65 + Number(q.correctAnswer)) : String(q.correctAnswer));
+
+  const prompt = [
+    "You are GateIQ AI, a helpful GATE exam tutor.",
+    `Question: ${q.text}`,
+    q.options && q.options.length ? `Options:\n${q.options.map((o, i) => `${String.fromCharCode(65 + i)}. ${o}`).join("\n")}` : "",
+    `Correct Answer: ${formattedAns}`,
+    q.explanation ? `Official Explanation:\n${q.explanation}` : "",
+    `Student's Doubt: ${doubt}`,
+    "Explain clearly step-by-step line by line."
+  ].filter(Boolean).join("\n\n");
+
+  if (btn) btn.disabled = true;
+  if (replyBox) {
+    replyBox.style.display = "block";
+    replyBox.className = "alert alert-info mt-2";
+    replyBox.textContent = "Thinking...";
+  }
+
+  try {
+    const reply = await askGateIQ(prompt);
+    App.state.practiceAiReply = reply || "No reply received.";
+    if (replyBox) {
+      replyBox.className = "alert alert-success mt-2";
+      replyBox.textContent = App.state.practiceAiReply;
+    }
+  } catch (err) {
+    if (replyBox) {
+      replyBox.className = "alert alert-danger mt-2";
+      replyBox.textContent = "Error getting AI answer. Please check your Netlify GEMINI_API_KEY.";
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 };
 
 Views.openVideoModal = function (url) {
@@ -61,4 +263,4 @@ Views.openVideoModal = function (url) {
     ? `<p class="mb-2">Video link:</p><a class="btn btn-primary" href="${url}" target="_blank" rel="noopener">Open Video Solution</a>`
     : `<p>No video solution attached to this question yet. You can add YouTube/Drive video URLs to each question as you build out solutions later.</p>`;
   App.showModal("Video Solution", body);
-};
+ };
