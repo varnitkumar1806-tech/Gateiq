@@ -104,19 +104,22 @@ async function askGateIQ(userPrompt) {
     return "Sorry, something went wrong.";
   }
 }
-document.getElementById("askBtn").addEventListener("click", async () => {
-  const question = document.getElementById("questionInput").value;
-  const answerBox = document.getElementById("answerBox");
+const askBtn = document.getElementById("askBtn");
+if (askBtn) {
+  askBtn.addEventListener("click", async () => {
+    const question = document.getElementById("questionInput").value;
+    const answerBox = document.getElementById("answerBox");
 
-  if (!question.trim()) {
-    answerBox.textContent = "Please type a question first.";
-    return;
-  }
+    if (!question.trim()) {
+      answerBox.textContent = "Please type a question first.";
+      return;
+    }
 
-  answerBox.textContent = "Thinking...";
-  const reply = await askGateIQ(question);
-  answerBox.textContent = reply;
-});
+    answerBox.textContent = "Thinking...";
+    const reply = await askGateIQ(question);
+    answerBox.textContent = reply;
+  });
+}
 // Mobile: Tap GateIQ logo to open/close navigation menu
 document.addEventListener("DOMContentLoaded", () => {
   const sidebar = document.querySelector(".sidebar, aside");
