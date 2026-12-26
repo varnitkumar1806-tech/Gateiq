@@ -373,6 +373,24 @@ aside.is-collapsed > *:not(:first-child) {
   display: none !important;
 }
 
+/* Hide the "GateIQ" and "Collaborative GATE Prep" text when collapsed */
+.sidebar.is-collapsed > :first-child > *:not(img):not(svg),
+aside.is-collapsed > :first-child > *:not(img):not(svg) {
+  display: none !important;
+}
+
+/* Remove any divider lines, borders, or shadows when collapsed */
+.sidebar.is-collapsed,
+aside.is-collapsed,
+.sidebar.is-collapsed > :first-child,
+aside.is-collapsed > :first-child {
+  border: none !important;
+  border-bottom: none !important;
+  border-right: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
 .sidebar > :first-child,
 aside > :first-child {
   cursor: pointer !important;
@@ -383,7 +401,7 @@ aside > :first-child {
   justify-content: flex-start !important;
 }
 
-  @media (max-width: 768px) {
+@media (max-width: 768px) {
   .sidebar,
   aside {
     width: 100% !important;
@@ -393,19 +411,22 @@ aside > :first-child {
     top: 0 !important;
     z-index: 1000 !important;
     padding: 10px 14px !important;
-   }
-
-  /* When collapsed on phone, show only the compact logo bar */
-  .sidebar.is-collapsed,
-  aside.is-collapsed {
-    padding: 8px 14px !important;
   }
 
-  /* Keep logo and title neatly together on the left */
-  .sidebar > :first-child img,
-  aside > :first-child img {
-    width: 32px !important;
-    height: 32px !important;
+  /* When collapsed on phone, show only the clean logo icon */
+  .sidebar.is-collapsed,
+  aside.is-collapsed {
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 10px 12px 0 !important;
+  }
+
+   .sidebar > :first-child img,
+  aside > :first-child img,
+  .sidebar > :first-child svg,
+  aside > :first-child svg {
+    width: 34px !important;
+    height: 34px !important;
     flex-shrink: 0 !important;
   }
 }
