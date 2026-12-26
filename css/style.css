@@ -367,24 +367,25 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
   .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
 }
-/* ===== Mobile Responsive Fix (Phones & Small Tablets) ===== */
-/* ===== Gemini-Style Collapsible Mobile Sidebar ===== */
-@media (max-width: 768px) {
+/* ===== Collapsible Sidebar (Click GateIQ Logo to Open / Close) ===== */
+.sidebar.is-collapsed > *:not(:first-child),
+aside.is-collapsed > *:not(:first-child) {
+  display: none !important;
+}
 
-  body,
-  .app,
-  .app-shell,
-  .layout {
-    flex-direction: column !important;
-    
-    min-height: 100vh !important;
-    overflow-x: hidden !important;
-  }
+.sidebar > :first-child,
+aside > :first-child {
+  cursor: pointer !important;
+  user-select: none;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  justify-content: flex-start !important;
+}
 
-  /* Compact top bar showing only the clickable GateIQ logo */
+  @media (max-width: 768px) {
   .sidebar,
-  aside,
-  nav.sidebar {
+  aside {
     width: 100% !important;
     min-width: 100% !important;
     height: auto !important;
@@ -392,94 +393,19 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
     top: 0 !important;
     z-index: 1000 !important;
     padding: 10px 14px !important;
-    border-right: none !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+   }
+
+  /* When collapsed on phone, show only the compact logo bar */
+  .sidebar.is-collapsed,
+  aside.is-collapsed {
+    padding: 8px 14px !important;
   }
 
-  /* Make the logo area look clickable */
-  .sidebar .brand,
-  .sidebar .logo,
-  aside .brand,
-  aside .logo,
-  .sidebar-header {
-    cursor: pointer !important;
-    user-select: none;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-  }
-
-  /* Hide all nav links and bottom buttons by default on phone */
-  .sidebar nav,
-  .sidebar .nav-menu,
-  .sidebar .sidebar-nav,
-  .sidebar .sidebar-footer,
-  aside nav {
-    display: none !important;
-    flex-direction: column !important;
-    width: 100% !important;
-    gap: 6px !important;
-    padding-top: 12px !important;
-    margin-top: 10px !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
-  }
-
-  /* Show nav links when user clicks the GateIQ logo */
-  .sidebar.mobile-open nav,
-  .sidebar.mobile-open .nav-menu,
-  .sidebar.mobile-open .sidebar-nav,
-  .sidebar.mobile-open .sidebar-footer,
-  aside.mobile-open nav {
-    display: flex !important;
-    animation: slideDown 0.2s ease-out;
-  }
-
-  @keyframes slideDown {
-    from { opacity: 0; transform: translateY(-6px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .sidebar nav a,
-  .sidebar nav button,
-  .nav-item {
-    width: 100% !important;
-    padding: 10px 12px !important;
-    font-size: 14px !important;
-    border-radius: 8px !important;
-  }
-
-  /* Main content & subjects take the full screen */
-  main,
-  .main-content,
-  .content,
-  #app-content {
-    width: 100% !important;
-    padding: 14px 12px 24px !important;
-    margin: 0 !important;
-  }
-
-
-  .grid,
-  .two-col,
-  .form-grid,
-  .cards-grid,
-  .stats-grid,
-  .row {
-    grid-template-columns: 1fr !important;
-    flex-direction: column !important;
-    gap: 12px !important;
-  }
-
-  input, select, textarea {
-    font-size: 16px !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-
-
-  img {
-    max-width: 100% !important;
-    height: auto !important;
+  /* Keep logo and title neatly together on the left */
+  .sidebar > :first-child img,
+  aside > :first-child img {
+    width: 32px !important;
+    height: 32px !important;
+    flex-shrink: 0 !important;
   }
 }

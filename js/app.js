@@ -120,35 +120,32 @@ if (askBtn) {
     answerBox.textContent = reply;
   });
 }
-// Mobile: Tap GateIQ logo to open/close navigation menu
+// Click GateIQ logo to collapse/expand sidebar
 document.addEventListener("DOMContentLoaded", () => {
-  const sidebar = document.querySelector(".sidebar, aside");
-  if (!sidebar) return;
+  const sidebar = document.querySelector("aside, .sidebar");
+  if (!sidebar || !sidebar.firstElementChild) return;
 
-  // Target the logo/brand container at the top of the sidebar
-  const logoArea = sidebar.querySelector(".brand, .logo, .sidebar-header, img");
-  if (logoArea) {
-    logoArea.addEventListener("click", (e) => {
-      if (window.innerWidth <= 768) {
-        e.stopPropagation();
-        sidebar.classList.toggle("mobile-open");
-      }
-    });
+  const logoHeader = sidebar.firstElementChild;
+  logoHeader.title = "Click to toggle sidebar";
+
+  // Start collapsed on phone screens so Dashboard/subjects show immediately
+  if (window.innerWidth <= 768) {
+    sidebar.classList.add("is-collapsed");
   }
 
-  // Auto-close menu when user taps any nav item on mobile
-  sidebar.addEventListener("click", (e) => {
-    if (window.innerWidth <= 768 && e.target.closest("a, button, .nav-item")) {
-      if (!e.target.closest(".brand, .logo, .sidebar-header")) {
-        sidebar.classList.remove("mobile-open");
-      }
-    }
+  logoHeader.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    sidebar.classList.toggle("is-collapsed");
   });
 
-  // Auto-close menu when user taps outside the sidebar
-  document.addEventListener("click", (e) => {
-    if (window.innerWidth <= 768 && !sidebar.contains(e.target)) {
-      sidebar.classList.remove("mobile-open");
+  // Auto-collapse on phone after tapping any menu item
+  sidebar.addEventListener("click", (e) => {
+    if (window.innerWidth <= 768 && !logoHeader.contains(e.target)) {
+      if (e.target.closest("a, button, .nav-item, .nav-btn")) {
+        sidebar.classList.add("is-collapsed");
+      }
     }
+  
   });
 });
