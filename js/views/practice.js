@@ -40,7 +40,7 @@ Views.practice = function () {
           </ul>
         ` : ""}
         <div class="flex mt-1">
-          <button class="btn btn-outline btn-sm" onclick="document.getElementById('sol_${q.id}').classList.toggle('hidden')" style="cursor:pointer">Show Answer</button>
+          <button class="btn btn-outline btn-sm" onclick="const el=document.getElementById('sol_${q.id}'); el.style.display=el.style.display==='none'?'block':'none';" style="cursor:pointer">Show Answer</button>
           <button class="btn btn-outline btn-sm" onclick="Views.openVideoModal('${Utils.escapeHtml(q.videoUrl || "")}')">
             ${q.videoUrl ? "▶ Watch Video Solution" : "🎥 Video Solution (Coming Soon)"}
           </button>
