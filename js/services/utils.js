@@ -41,7 +41,7 @@ window.Utils = {
         bestMatch = q;
       }
     }
-    return bestScore >= threshold ? { question: bestMatch, score } : null;
+    return bestScore >= threshold ? { question: bestMatch, score: bestScore } : null;
   },
 
   // Local fallback for merging missing bullet points from new content into existing content
