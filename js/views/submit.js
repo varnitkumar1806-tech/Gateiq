@@ -140,13 +140,14 @@ Views.handleQuestionSubmit = function () {
   // Check duplicate against approved + pending
   const allExisting = [...Store.db.questions, ...Store.db.pendingQuestions];
   const dup = Utils.findDuplicateQuestion(text, allExisting, 0.65);
-  if (dup) {
-    resultEl.innerHTML = `<div class="alert alert-danger">
-    resultEl.scrollIntoView({ behavior: "smooth", block: "center" });
+ if (dup) {
+     resultEl.innerHTML = `<div class="alert alert-danger">
       <strong>Duplicate Detected!</strong> (${Math.round(dup.score * 100)}% match with an existing question):<br>
       <em>"${Utils.escapeHtml(dup.question.text.slice(0, 140))}..."</em><br>
-      This question was NOT added.
+      This question is already submitted and was NOT added again.
     </div>`;
+    resultEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    Utils.toast("Duplicate question! Already submitted.");
     return;
   }
 
