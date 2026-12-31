@@ -39,13 +39,21 @@ Views.practice = function () {
         <h2>${subject ? Utils.escapeHtml(subject.name) : "Question Bank (Practice & PYQs)"}</h2>
         <p>Click any question to open it in interactive quiz mode with instant checking & AI doubt solving.</p>
       </div>
-      <div class="flex" style="gap:8px; align-items:center; flex-wrap:wrap">
+      <div class="flex" style="gap:10px; align-items:center; flex-wrap:wrap">
         ${Store.isAdmin() && subject ? `
-          <button class="btn btn-outline btn-sm" onclick="Views.openAddTopicModal('${subject.id}')" title="Add a new topic to ${Utils.escapeHtml(subject.name)}">
+          <button
+            class="btn btn-outline"
+            onclick="Views.openAddTopicModal('${subject.id}')"
+            title="Add a new topic to ${Utils.escapeHtml(subject.name)}"
+            style="height:40px; width:190px; padding:0 12px; font-size:14px; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; margin:0"
+          >
             + Add Topic
           </button>
         ` : ""}
-        <select onchange="App.state.practiceTopic=this.value; App.render()" style="width:auto">
+        <select
+          onchange="App.state.practiceTopic=this.value; App.render()"
+          style="height:40px; width:190px; padding:0 12px; font-size:14px; box-sizing:border-box; margin:0"
+        >
           <option value="all" ${selectedTopic === "all" ? "selected" : ""}>All Topics</option>
           ${topics.map(t => `<option value="${Utils.escapeHtml(t)}" ${t === selectedTopic ? "selected" : ""}>${Utils.escapeHtml(t)}</option>`).join("")}
         </select>
