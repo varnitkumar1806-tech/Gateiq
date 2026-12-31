@@ -132,23 +132,28 @@ Views.handleScreenshotUpload = async function (event) {
   reader.readAsDataURL(file);
 };
 
-Views.handleQuestionSubmit = function () {
+Views.handleQuestionSubmit = function (forceSubmit = false) {
   const text = document.getElementById("qText").value.trim();
   const resultEl = document.getElementById("submitResult");
   if (!text) return Utils.toast("Question text is required.");
 
-  // Check duplicate against approved + pending
-  const allExisting = [...Store.db.questions, ...Store.db.pendingQuestions];
-  const dup = Utils.findDuplicateQuestion(text, allExisting, 0.65);
- if (dup) {
-     resultEl.innerHTML = `<div class="alert alert-danger">
-      <strong>Duplicate Detected!</strong> (${Math.round(dup.score * 100)}% match with an existing question):<br>
-      <em>"${Utils.escapeHtml(dup.question.text.slice(0, 140))}..."</em><br>
-      This question is already submitted and was NOT added again.
-    </div>`;
-    resultEl.scrollIntoView({ behavior: "smooth", block: "center" });
-    Utils.toast("Duplicate question! Already submitted.");
-    return;
+  // Check duplicate against approved + pending (skip if user clicked "Submit Anyway")
+  if (!forceSubmit) {
+    const allExisting = [...Store.db.questions, ...Store.db.pendingQuestions];
+    const dup = Utils.findDuplicateQuestion(text, allExisting, 0.65);
+    if (dup) {
+      resultEl.innerHTML = `<div class="alert alert-danger">
+        <strong>Duplicate Detected!</strong> (${Math.round(dup.score * 100)}% match with an existing question):<br>
+        <em>"${Utils.escapeHtml(dup.question.text.slice(0, 140))}..."</em><br>
+        <div class="flex mt-1" style="gap:8px; flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" onclick="Views.handleQuestionSubmit(true)">Submit Anyway</button>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('submitResult').innerHTML=''">Cancel</button>
+        </div>
+      </div>`;
+      resultEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      Utils.toast("Duplicate detected! Click 'Submit Anyway' to add it anyway.");
+      return;
+    }
   }
 
   const type = document.getElementById("qType").value;
@@ -175,12 +180,13 @@ Views.handleQuestionSubmit = function () {
   resultEl.innerHTML = `<div class="alert alert-success">${
     res.status === "approved"
       ? "Question added directly to the live question bank!"
-      : "No duplicate found! Sent to Admin Approval Queue for review."
+      : "Submitted! Sent to Admin Approval Queue for review."
   }</div>`;
   document.getElementById("qText").value = "";
   document.getElementById("qOptions").value = "";
   document.getElementById("qAnswer").value = "";
   document.getElementById("qExplanation").value = "";
+  document.getElementById("qVideo").value = "";
   Utils.toast("Submission saved!");
   App.updateBadges();
-};
+ };
