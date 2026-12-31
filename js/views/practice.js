@@ -6,18 +6,50 @@ Views.practice = function () {
 
   const subjects = Store.getSubjects(App.state.branchId);
   const selectedSubId = App.state.subjectId || (subjects[0] && subjects[0].id);
+  const subject = Store.getSubject(selectedSubId);
   const category = App.state.practiceCategory || "all";
-  const qs = Store.getQuestions({ branchId: App.state.branchId, subjectId: selectedSubId, category });
+
+  // Reset topic filter if user switched to a different subject
+  if (App.state.practiceTopicSubjectId !== selectedSubId) {
+    App.state.practiceTopic = "all";
+    App.state.practiceTopicSubjectId = selectedSubId;
+  }
+  const selectedTopic = App.state.practiceTopic || "all";
+
+  // Get all questions for this subject & category, then filter by topic if selected
+  let qs = Store.getQuestions({
+    branchId: App.state.branchId,
+    subjectId: selectedSubId,
+    category
+  });
+  if (selectedTopic !== "all") {
+    qs = qs.filter(q => (q.topic || "") === selectedTopic);
+  }
+
+  // Build topic list from the subject's saved topics + any topic already used on questions
+  const topicSet = new Set((subject && subject.topics) ? subject.topics : []);
+  Store.getQuestions({ branchId: App.state.branchId, subjectId: selectedSubId }).forEach(q => {
+    if (q.topic) topicSet.add(q.topic);
+  });
+  const topics = Array.from(topicSet);
 
   return `
     <div class="topbar">
       <div>
-        <h2>Question Bank (Practice & PYQs)</h2>
+        <h2>${subject ? Utils.escapeHtml(subject.name) : "Question Bank (Practice & PYQs)"}</h2>
         <p>Click any question to open it in interactive quiz mode with instant checking & AI doubt solving.</p>
       </div>
-      <select onchange="App.state.subjectId=this.value; App.render()" style="width:auto">
-        ${subjects.map(s => `<option value="${s.id}" ${s.id === selectedSubId ? "selected" : ""}>${Utils.escapeHtml(s.name)}</option>`).join("")}
-      </select>
+      <div class="flex" style="gap:8px; align-items:center; flex-wrap:wrap">
+        ${Store.isAdmin() && subject ? `
+          <button class="btn btn-outline btn-sm" onclick="Views.openAddTopicModal('${subject.id}')" title="Add a new topic to ${Utils.escapeHtml(subject.name)}">
+            + Add Topic
+          </button>
+        ` : ""}
+        <select onchange="App.state.practiceTopic=this.value; App.render()" style="width:auto">
+          <option value="all" ${selectedTopic === "all" ? "selected" : ""}>All Topics</option>
+          ${topics.map(t => `<option value="${Utils.escapeHtml(t)}" ${t === selectedTopic ? "selected" : ""}>${Utils.escapeHtml(t)}</option>`).join("")}
+        </select>
+      </div>
     </div>
 
     <div class="tabs">
@@ -38,16 +70,57 @@ Views.practice = function () {
           </div>
           <span class="badge">#${i + 1}</span>
         </div>
-         <p style="font-size:15px; margin:10px 0">${Utils.escapeHtml(q.text)}</p>
+        <p style="font-size:15px; margin:10px 0">${Utils.escapeHtml(q.text)}</p>
         <div class="flex mt-1">
           <button class="btn btn-primary btn-sm" onclick="event.stopPropagation(); Views.openPracticeQuestion('${q.id}')">Solve Question →</button>
           <button class="btn btn-outline btn-sm" onclick="event.stopPropagation(); Views.openVideoModal('${Utils.escapeHtml(q.videoUrl || "")}')">
             ${q.videoUrl ? "▶ Watch Video" : "🎥 Video (Coming Soon)"}
           </button>
         </div>
-       </div>
-    `).join("") || `<div class="card">No questions in this filter yet. Add some from "Add Question".</div>`}
+      </div>
+    `).join("") || `<div class="card">No questions found for this filter yet. Add some from "Add Question".</div>`}
   `;
+};
+
+Views.openAddTopicModal = function (subjectId) {
+  const subject = Store.getSubject(subjectId);
+  if (!subject) return;
+  const body = `
+    <div class="form-group">
+      <label class="form-label">New Topic Name for ${Utils.escapeHtml(subject.name)}</label>
+      <input id="newTopicInput" type="text" placeholder="e.g. Flow Control, Routing Algorithms" />
+    </div>
+    <div class="flex mt-2" style="gap:8px; justify-content:flex-end">
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('modalRoot').innerHTML=''">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="Views.saveNewTopic('${subjectId}')">Add Topic</button>
+    </div>
+  `;
+  App.showModal("Add Topic", body);
+  setTimeout(() => {
+    const inp = document.getElementById("newTopicInput");
+    if (inp) inp.focus();
+  }, 50);
+};
+
+Views.saveNewTopic = function (subjectId) {
+  const input = document.getElementById("newTopicInput");
+  const topicName = input ? input.value.trim() : "";
+  if (!topicName) return Utils.toast("Please enter a topic name.");
+
+  const subject = Store.getSubject(subjectId);
+  if (!subject) return;
+
+  subject.topics = Array.isArray(subject.topics) ? subject.topics : [];
+  if (subject.topics.some(t => t.toLowerCase() === topicName.toLowerCase())) {
+    return Utils.toast("That topic already exists.");
+  }
+
+  subject.topics.push(topicName);
+  Store.save();
+  document.getElementById("modalRoot").innerHTML = "";
+  App.state.practiceTopic = topicName;
+  Utils.toast(`Topic "${topicName}" added!`);
+  App.render();
 };
 
 Views.openPracticeQuestion = function (qId) {
@@ -97,7 +170,10 @@ Views.renderPracticeQuiz = function () {
   const subjects = Store.getSubjects(App.state.branchId);
   const selectedSubId = App.state.subjectId || (subjects[0] && subjects[0].id);
   const category = App.state.practiceCategory || "all";
-  const qs = Store.getQuestions({ branchId: App.state.branchId, subjectId: selectedSubId, category });
+  let qs = Store.getQuestions({ branchId: App.state.branchId, subjectId: selectedSubId, category });
+if (App.state.practiceTopic && App.state.practiceTopic !== "all") {
+  qs = qs.filter(item => (item.topic || "") === App.state.practiceTopic);
+}
   const currentIndex = qs.findIndex(item => item.id === App.state.activePracticeQId);
   const q = currentIndex >= 0 ? qs[currentIndex] : qs[0];
 
