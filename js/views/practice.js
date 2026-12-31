@@ -189,7 +189,7 @@ Views.renderPracticeQuiz = function () {
           <strong>${isCorrect ? "Correct Answer!" : "Incorrect Answer."}</strong><br>
           <strong>Official Answer:</strong> ${formattedCorrect}
           ${q.explanation ? `
-            <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.18); white-space:pre-wrap; line-height:1.65">${Utils.escapeHtml(q.explanation)}</div>
+            <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.18); white-space:pre-wrap; line-height:1.7">${Views.formatExplanation(q.explanation)}</div>
           ` : ""}
         </div>
 
@@ -264,3 +264,12 @@ Views.openVideoModal = function (url) {
     : `<p>No video solution attached to this question yet. You can add YouTube/Drive video URLs to each question as you build out solutions later.</p>`;
   App.showModal("Video Solution", body);
  };
+ Views.formatExplanation = function (text) {
+  if (!text) return "";
+  return Utils.escapeHtml(text)
+    .replace(/\r\n/g, "\n")
+    // Put Step 1:, Step 2:, etc. on a new line if they are stuck together
+    .replace(/\s*(Step\s*\d+\s*:)/gi, "\n$1")
+    // Turn every line break into an HTML <br>
+    .replace(/\n/g, "<br>");
+};
