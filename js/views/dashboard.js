@@ -79,7 +79,7 @@ Views.dashboard = function () {
         `;
       }).join("") || `<div class="card">No subjects added for this branch yet.</div>`}
     </div>
-    <button class="ask-gateiq-fab" onclick="Views.openAskGateIQModal()" title="Ask GateIQ AI">
+    <button class="ask-gateiq-fab" onclick="Views.toggleAskGateIQ()" title="Ask GateIQ AI">
       <svg class="ask-gateiq-sparkle" viewBox="0 0 24 24" aria-hidden="true">
         <defs>
           <linearGradient id="gateiqSparkleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -95,41 +95,95 @@ Views.dashboard = function () {
     </button>
   `;
 };
-Views.openAskGateIQModal = function () {
-  const body = `
-    <div class="form-group">
-      <label class="form-label">Ask any GATE doubt</label>
-      <textarea id="askGateIQInput" rows="3" placeholder="e.g. Explain thrashing in Operating Systems in simple steps..."></textarea>
+
+Views.askHistory = [];
+
+Views.toggleAskGateIQ = function () {
+  const existing = document.getElementById("askGateIQPanel");
+  if (existing) {
+    existing.remove();
+    return;
+  }
+
+  const panel = document.createElement("div");
+  panel.id = "askGateIQPanel";
+  panel.className = "ask-gateiq-panel";
+  panel.innerHTML = `
+    <div class="ask-gateiq-header">
+      <div class="ask-gateiq-title">
+        <svg class="ask-gateiq-sparkle" viewBox="0 0 24 24" aria-hidden="true">
+          <defs>
+            <linearGradient id="gateiqPanelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ea4335" />
+              <stop offset="35%" stop-color="#fbbc05" />
+              <stop offset="68%" stop-color="#4285f4" />
+              <stop offset="100%" stop-color="#34a853" />
+            </linearGradient>
+          </defs>
+          <path fill="url(#gateiqPanelGrad)" d="M12 2C12 7.5 16.5 12 22 12C16.5 12 12 16.5 12 22C12 16.5 7.5 12 2 12C7.5 12 12 7.5 12 2Z" />
+        </svg>
+        <span>Ask GateIQ</span>
+      </div>
+      <button class="ask-gateiq-close" onclick="Views.toggleAskGateIQ()" title="Close">&times;</button>
     </div>
-    <div class="flex mt-2" style="gap:8px; justify-content:flex-end">
-      <button class="btn btn-outline btn-sm" onclick="document.getElementById('modalRoot').innerHTML=''">Close</button>
-      <button id="askGateIQSendBtn" class="btn btn-primary btn-sm" onclick="Views.submitAskGateIQ()">Ask Gemini</button>
+
+    <div id="askGateIQMessages" class="ask-gateiq-messages"></div>
+
+    <div class="ask-gateiq-input-row">
+      <input
+        id="askGateIQInput"
+        type="text"
+        placeholder="Ask any GATE doubt..."
+        autocomplete="off"
+        onkeydown="if (event.key === 'Enter') { event.preventDefault(); Views.sendAskGateIQ(); }"
+      />
+      <button id="askGateIQSendBtn" class="ask-gateiq-send" onclick="Views.sendAskGateIQ()" title="Send">➤</button>
     </div>
-    <div id="askGateIQOutput"></div>
   `;
-  App.showModal("Ask GateIQ", body);
-  setTimeout(() => {
-    const inp = document.getElementById("askGateIQInput");
-    if (inp) inp.focus();
-  }, 50);
+
+  document.body.appendChild(panel);
+  Views.renderAskGateIQMessages();
+
+  const inp = document.getElementById("askGateIQInput");
+  if (inp) inp.focus();
 };
 
-Views.submitAskGateIQ = async function () {
+Views.renderAskGateIQMessages = function () {
+  const box = document.getElementById("askGateIQMessages");
+  if (!box) return;
+
+  if (!Views.askHistory.length) {
+    box.innerHTML = `<div class="ask-msg ai">Hi! Ask me any GATE CS/IT doubt and press Enter.</div>`;
+    return;
+  }
+
+  box.innerHTML = Views.askHistory
+    .map(m => `<div class="ask-msg ${m.role}">${Utils.escapeHtml(m.text)}</div>`)
+    .join("");
+
+  box.scrollTop = box.scrollHeight;
+};
+
+Views.sendAskGateIQ = async function () {
+
   const input = document.getElementById("askGateIQInput");
-  const out = document.getElementById("askGateIQOutput");
+
   const btn = document.getElementById("askGateIQSendBtn");
   const prompt = input ? input.value.trim() : "";
 
-  if (!prompt) return Utils.toast("Please type a question first.");
+  if (!prompt || (btn && btn.disabled)) return;
 
-  btn.disabled = true;
-  btn.textContent = "Thinking...";
-  out.innerHTML = `<div class="ask-gateiq-answer">Thinking...</div>`;
+  Views.askHistory.push({ role: "user", text: prompt });
+  input.value = "";
+  Views.askHistory.push({ role: "ai", text: "Thinking..." });
+  Views.renderAskGateIQMessages();
+
+  if (btn) btn.disabled = true;
 
   try {
     let reply = "";
 
-    // Reuse your existing AIService if available
+
     if (window.AI && typeof AI.ask === "function") {
       reply = await AI.ask(prompt);
     } else if (window.Store && Store.settings && Store.settings.geminiApiKey) {
@@ -155,14 +209,18 @@ Views.submitAskGateIQ = async function () {
           ? data.candidates[0].content.parts[0].text
           : (data.error ? `Error: ${data.error.message}` : "No response received.");
     } else {
-      reply = "No Gemini API key found. Add your key in Admin Settings to enable direct Gemini answers on GitHub Pages.";
+      reply = "No Gemini API key found. Add your key in Admin Settings first.";
     }
 
-    out.innerHTML = `<div class="ask-gateiq-answer">${Utils.escapeHtml(reply)}</div>`;
+    Views.askHistory[Views.askHistory.length - 1] = { role: "ai", text: reply };
   } catch (err) {
-    out.innerHTML = `<div class="ask-gateiq-answer">Error getting answer: ${Utils.escapeHtml(err.message || String(err))}</div>`;
+    Views.askHistory[Views.askHistory.length - 1] = {
+      role: "ai",
+      text: `Error: ${err.message || String(err)}`
+    };
   } finally {
-    btn.disabled = false;
-    btn.textContent = "Ask Gemini";
+    if (btn) btn.disabled = false;
+    Views.renderAskGateIQMessages();
+    if (input) input.focus();
   }
-};
+ };
