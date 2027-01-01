@@ -31,7 +31,7 @@ Views.dashboard = function () {
       : Utils.escapeHtml(((Store.user && Store.user.name) || "U").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "U")
     }
   </span>
-  <span class="profile-avatar-dot"></span>
+  
 </button>
       </div>
     </div>

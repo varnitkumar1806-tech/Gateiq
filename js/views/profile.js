@@ -41,12 +41,24 @@ Views.profile = function () {
     <!-- Profile Header & Editable Info -->
     <div class="card mb-2">
       <div class="flex" style="gap:16px; align-items:center; flex-wrap:wrap; margin-bottom:16px">
-        <div style="width:56px; height:56px; border-radius:50%; background:var(--primary, #6366f1); color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:700; flex-shrink:0">
-          ${Utils.escapeHtml(initials)}
+        <div style="width:64px; height:64px; border-radius:50%; overflow:hidden; background:var(--primary, #6366f1); color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; flex-shrink:0; border:2px solid rgba(99,102,241,0.5)">
+          ${user.avatarUrl
+            ? `<img src="${Utils.escapeHtml(user.avatarUrl)}" alt="Profile" style="width:100%; height:100%; object-fit:cover" />`
+            : Utils.escapeHtml(initials)
+          }
         </div>
         <div>
           <h3 style="margin:0">${Utils.escapeHtml(user.name)}</h3>
-          <p style="margin:4px 0 0; opacity:0.75; font-size:14px">${Utils.escapeHtml(user.email || "No email set")}</p>
+          <p style="margin:4px 0 8px; opacity:0.75; font-size:14px">${Utils.escapeHtml(user.email || "No email set")}</p>
+          <div class="flex" style="gap:8px; flex-wrap:wrap">
+            <label class="btn btn-outline btn-sm" style="cursor:pointer; margin:0">
+              📷 Upload Photo
+              <input type="file" accept="image/*" style="display:none" onchange="Views.handleAvatarUpload(event)" />
+            </label>
+            ${user.avatarUrl ? `
+              <button class="btn btn-outline btn-sm" onclick="Views.removeAvatar()">Remove</button>
+            ` : ""}
+          </div>
         </div>
       </div>
 
@@ -143,5 +155,36 @@ Views.saveProfile = function () {
   App.state.branchId = targetBranch;
   Store.save();
   Utils.toast("Profile saved!");
+  App.render();
+};
+Views.handleAvatarUpload = function (event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  // Keep image lightweight so it fits comfortably inside localStorage
+  if (file.size > 1024 * 1024) {
+    return Utils.toast("Please choose an image smaller than 1 MB.");
+  }
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    Store.user = {
+      ...Store.user,
+      avatarUrl: e.target.result
+    };
+    Store.save();
+    Utils.toast("Profile photo updated!");
+    App.render();
+  };
+  reader.readAsDataURL(file);
+};
+
+Views.removeAvatar = function () {
+  Store.user = {
+    ...Store.user,
+    avatarUrl: ""
+  };
+  Store.save();
+  Utils.toast("Profile photo removed.");
   App.render();
 };
