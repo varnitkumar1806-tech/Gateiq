@@ -102,9 +102,10 @@ Views.toggleAskGateIQ = function () {
   const existing = document.getElementById("askGateIQPanel");
   if (existing) {
     existing.remove();
+    Views.askHistory = []; // Clears chat so the next open starts fresh
     return;
   }
-
+  
   const panel = document.createElement("div");
   panel.id = "askGateIQPanel";
   panel.className = "ask-gateiq-panel";
