@@ -472,13 +472,3 @@ aside > :first-child {
   object-fit: cover;
 }
 
-.profile-avatar-dot {
-  position: absolute;
-  right: -1px;
-  top: 44%;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #ef4444;
-  border: 1.5px solid var(--bg, #0f172a);
-}
