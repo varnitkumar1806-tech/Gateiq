@@ -20,7 +20,19 @@ Views.dashboard = function () {
         <select onchange="App.setBranch(this.value)" style="width:auto">
           ${branches.map(b => `<option value="${b.id}" ${b.id === activeBranch ? "selected" : ""}>${Utils.escapeHtml(b.name)} (${b.code})</option>`).join("")}
         </select>
-        <button class="btn btn-primary" onclick="App.navigate('profile')">👤 Profile</button>
+        <button
+  class="profile-avatar-btn"
+  onclick="App.navigate('profile')"
+  title="My Profile"
+>
+  <span class="profile-avatar-inner">
+    ${Store.user && Store.user.avatarUrl
+      ? `<img src="${Utils.escapeHtml(Store.user.avatarUrl)}" alt="Profile" />`
+      : Utils.escapeHtml(((Store.user && Store.user.name) || "U").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "U")
+    }
+  </span>
+  <span class="profile-avatar-dot"></span>
+</button>
       </div>
     </div>
 
