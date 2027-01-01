@@ -79,5 +79,90 @@ Views.dashboard = function () {
         `;
       }).join("") || `<div class="card">No subjects added for this branch yet.</div>`}
     </div>
+    <button class="ask-gateiq-fab" onclick="Views.openAskGateIQModal()" title="Ask GateIQ AI">
+      <svg class="ask-gateiq-sparkle" viewBox="0 0 24 24" aria-hidden="true">
+        <defs>
+          <linearGradient id="gateiqSparkleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ea4335" />
+            <stop offset="35%" stop-color="#fbbc05" />
+            <stop offset="68%" stop-color="#4285f4" />
+            <stop offset="100%" stop-color="#34a853" />
+          </linearGradient>
+        </defs>
+        <path fill="url(#gateiqSparkleGrad)" d="M12 2C12 7.5 16.5 12 22 12C16.5 12 12 16.5 12 22C12 16.5 7.5 12 2 12C7.5 12 12 7.5 12 2Z" />
+      </svg>
+      <span>Ask GateIQ</span>
+    </button>
   `;
+};
+Views.openAskGateIQModal = function () {
+  const body = `
+    <div class="form-group">
+      <label class="form-label">Ask any GATE doubt</label>
+      <textarea id="askGateIQInput" rows="3" placeholder="e.g. Explain thrashing in Operating Systems in simple steps..."></textarea>
+    </div>
+    <div class="flex mt-2" style="gap:8px; justify-content:flex-end">
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('modalRoot').innerHTML=''">Close</button>
+      <button id="askGateIQSendBtn" class="btn btn-primary btn-sm" onclick="Views.submitAskGateIQ()">Ask Gemini</button>
+    </div>
+    <div id="askGateIQOutput"></div>
+  `;
+  App.showModal("Ask GateIQ", body);
+  setTimeout(() => {
+    const inp = document.getElementById("askGateIQInput");
+    if (inp) inp.focus();
+  }, 50);
+};
+
+Views.submitAskGateIQ = async function () {
+  const input = document.getElementById("askGateIQInput");
+  const out = document.getElementById("askGateIQOutput");
+  const btn = document.getElementById("askGateIQSendBtn");
+  const prompt = input ? input.value.trim() : "";
+
+  if (!prompt) return Utils.toast("Please type a question first.");
+
+  btn.disabled = true;
+  btn.textContent = "Thinking...";
+  out.innerHTML = `<div class="ask-gateiq-answer">Thinking...</div>`;
+
+  try {
+    let reply = "";
+
+    // Reuse your existing AIService if available
+    if (window.AI && typeof AI.ask === "function") {
+      reply = await AI.ask(prompt);
+    } else if (window.Store && Store.settings && Store.settings.geminiApiKey) {
+      const apiKey = Store.settings.geminiApiKey.trim();
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `You are GateIQ, a concise GATE CS/IT tutor. Answer clearly:\n\n${prompt}` }] }]
+          })
+        }
+      );
+      const data = await res.json();
+      reply =
+        data &&
+        data.candidates &&
+        data.candidates[0] &&
+        data.candidates[0].content &&
+        data.candidates[0].content.parts &&
+        data.candidates[0].content.parts[0]
+          ? data.candidates[0].content.parts[0].text
+          : (data.error ? `Error: ${data.error.message}` : "No response received.");
+    } else {
+      reply = "No Gemini API key found. Add your key in Admin Settings to enable direct Gemini answers on GitHub Pages.";
+    }
+
+    out.innerHTML = `<div class="ask-gateiq-answer">${Utils.escapeHtml(reply)}</div>`;
+  } catch (err) {
+    out.innerHTML = `<div class="ask-gateiq-answer">Error getting answer: ${Utils.escapeHtml(err.message || String(err))}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Ask Gemini";
+  }
 };
