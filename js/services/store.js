@@ -37,22 +37,25 @@ init() {
         this._fs = firebase.firestore();
         this._fsDoc = this._fs.collection("gatemarks_app").doc("main");
 
-        this._fsDoc.get().then((snap) => {
+        // Real-time listener keeps Netlify & GitHub Pages in sync automatically
+        this._fsDoc.onSnapshot((snap) => {
           if (snap.exists) {
             this.db = snap.data();
             localStorage.setItem(STORAGE_KEY, JSON.stringify(this.db));
-            if (window.App && App.render) App.render();
+            if (window.App && typeof App.render === "function") {
+              App.render();
+              if (typeof App.updateBadges === "function") App.updateBadges();
+            }
           } else {
+            // Only initialize Firestore if the document does not exist yet
             this._fsDoc.set(this.db);
           }
-        }).catch((err) => console.error("Firestore load error:", err));
+        }, (err) => console.error("Firestore sync error:", err));
       } catch (err) {
         console.error("Firebase init error:", err);
       }
     }
-
-    this.save();
-  },
+ },
 
   save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(this.db));
