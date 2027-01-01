@@ -161,20 +161,37 @@ Views.handleAvatarUpload = function (event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
 
-  // Keep image lightweight so it fits comfortably inside localStorage
-  if (file.size > 1024 * 1024) {
-    return Utils.toast("Please choose an image smaller than 1 MB.");
-  }
-
   const reader = new FileReader();
   reader.onload = function (e) {
-    Store.user = {
-      ...Store.user,
-      avatarUrl: e.target.result
+    const img = new Image();
+    img.onload = function () {
+      // Crop to a centered square and resize to a crisp 256x256 avatar
+      const size = 256;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+      // High-quality JPEG keeps it sharp AND small enough for localStorage
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+
+      Store.user = {
+        ...Store.user,
+        avatarUrl: dataUrl
+      };
+      Store.save();
+      Utils.toast("Profile photo updated!");
+      App.render();
     };
-    Store.save();
-    Utils.toast("Profile photo updated!");
-    App.render();
+    img.src = e.target.result;
   };
   reader.readAsDataURL(file);
 };
