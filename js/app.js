@@ -10,9 +10,14 @@ window.App = {
   init() {
     Store.init();
     this.render();
+    this.updateAdminUI();
   },
 
   navigate(view) {
+    if ((view === "admin" || view === "settings") && !Store.isAdmin()) {
+    Utils.toast("Admin access only.");
+    view = "dashboard";
+  }
     this.state.view = view;
     this.render();
     if (view === "test" && !this.state.activeTest && Views.updateTestPreview) {
@@ -47,7 +52,12 @@ window.App = {
       Utils.toast("Switched to Admin role.");
     }
     this.render();
+    this.updateAdminUI();
+  if (!Store.isAdmin() && (this.state.view === "admin" || this.state.view === "settings")) {
+    this.navigate("dashboard");
+  }
   },
+  
 
   updateBadges() {
     const pending = Store.db.pendingQuestions.length + Store.db.pendingNotes.length;
@@ -56,6 +66,12 @@ window.App = {
       badge.textContent = pending;
       badge.style.display = pending > 0 ? "inline-block" : "none";
     }
+  },
+  updateAdminUI() {
+    const isAdmin = Store.isAdmin();
+    document.querySelectorAll('.nav-btn[data-view="admin"], .nav-btn[data-view="settings"]').forEach(btn => {
+      btn.style.display = isAdmin ? "" : "none";
+    });
   },
 
   showModal(title, htmlBody) {
