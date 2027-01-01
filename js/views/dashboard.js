@@ -20,7 +20,7 @@ Views.dashboard = function () {
         <select onchange="App.setBranch(this.value)" style="width:auto">
           ${branches.map(b => `<option value="${b.id}" ${b.id === activeBranch ? "selected" : ""}>${Utils.escapeHtml(b.name)} (${b.code})</option>`).join("")}
         </select>
-        <button class="btn btn-primary" onclick="App.navigate('test')">Start Custom Test</button>
+        <button class="btn btn-primary" onclick="App.navigate('profile')">👤 Profile</button>
       </div>
     </div>
 
